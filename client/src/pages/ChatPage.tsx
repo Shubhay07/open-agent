@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../api/client.ts';
@@ -9,6 +8,7 @@ import { AppHeader } from '../components/AppHeader.tsx';
 import { ChatSidebar } from '../components/ChatSidebar.tsx';
 import { MessageInput } from '../components/MessageInput.tsx';
 import { MessageList } from '../components/MessageList.tsx';
+import { useSpeechRecognition } from '../hooks/useSpeechRecognition.ts';
 
 type ActiveTool = { name: string; status: 'started' | 'finished' };
 
@@ -34,6 +34,8 @@ export function ChatPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTools, setActiveTools] = useState<ActiveTool[]>([]);
+  const voice = useSpeechRecognition({ value: prompt, onChange: setPrompt, onError: setError });
+  const abortVoice = voice.abort;
   const bottom = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -53,12 +55,8 @@ export function ChatPage() {
   }, [chatId]);
 
   useEffect(() => {
-    listChats().then(setChats)
-      .catch((reason: unknown) => setError(reason instanceof ApiError ? reason.message : 'Unable to load chats.'));
-  }, []);
-
-  useEffect(() => {
     let ignore = false;
+    abortVoice();
     setError('');
 
     if (!chatId) {
@@ -105,7 +103,7 @@ export function ChatPage() {
     return () => {
       ignore = true;
     };
-  }, [chatId]);
+  }, [abortVoice, chatId]);
 
   useEffect(() => {
     if (isNearBottomRef.current) {
@@ -115,6 +113,7 @@ export function ChatPage() {
 
   // The server creates a conversation with the first message, so a new chat is just the empty composer.
   function newChat() {
+    abortVoice();
     setError('');
     setSidebarOpen(false);
     navigate('/chats');
@@ -133,7 +132,7 @@ export function ChatPage() {
 
     const submittedChatId = chatId;
     let responseChatId = chatId;
-
+    abortVoice();
     setPrompt('');
     setError('');
     setActiveTools([]);
@@ -237,16 +236,17 @@ export function ChatPage() {
           role: 'assistant',
           content: event.text,
           toolsUsed: event.toolsUsed,
+          ...(event.usage ? { usage: event.usage } : {}),
         };
 
         if (current.some((message) => message.id === event.messageId)) {
           return current
             .filter((message) => message.id !== 'assistant-pending')
-            .map((message) => message.id === event.messageId ? reply : message);
+            .map((message) => (message.id === event.messageId ? reply : message));
         }
 
         if (current.some((message) => message.id === 'assistant-pending')) {
-          return current.map((message) => message.id === 'assistant-pending' ? reply : message);
+          return current.map((message) => (message.id === 'assistant-pending' ? reply : message));
         }
 
         return [...current, reply];
@@ -297,7 +297,7 @@ export function ChatPage() {
           onScroll={(event) => {
             const container = event.currentTarget;
 
-            const { scrollHeight, scrollTop, clientHeight } = container;
+            const { scrollHeight, clientHeight, scrollTop } = container;
 
             const distance = scrollHeight - scrollTop - clientHeight;
 
@@ -323,18 +323,8 @@ export function ChatPage() {
 
         <div className="w-full px-4 pb-4 sm:px-10 sm:pb-6">
           {error && <p role="alert" className="mx-auto mb-3 max-w-3xl px-2 text-sm text-danger">{error}</p>}
-
-          <MessageInput
-            value={prompt}
-            busy={busy}
-            inputRef={input}
-            onChange={setPrompt}
-            onSubmit={submit}
-          />
-
-          <p className="mt-3 text-center text-xs text-muted">
-            AI can make mistakes. Check important information.
-          </p>
+          <MessageInput value={prompt} busy={busy} inputRef={input} voice={voice} onChange={setPrompt} onSubmit={submit} />
+          <p className="mt-3 text-center text-xs text-muted">AI can make mistakes. Check important information.</p>
         </div>
       </main>
     </div>

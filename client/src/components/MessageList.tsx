@@ -1,4 +1,3 @@
-
 import { useRef, useState } from 'react';
 import type { Message } from '../api/chats.ts';
 import { Icon } from './Icon.tsx';
@@ -130,9 +129,7 @@ function AssistantMessage({
           <ReactMarkdown
             rehypePlugins={[rehypeHighlight]}
             components={{
-              pre: ({ children }) => (
-                <MarkdownCodeBlock>{children}</MarkdownCodeBlock>
-              ),
+              pre: ({ children }) => <MarkdownCodeBlock>{children}</MarkdownCodeBlock>,
               img: () => null,
             }}
           >
@@ -142,7 +139,7 @@ function AssistantMessage({
       )}
 
       {!pending && message.content && (
-        <div className="flex items-center gap-1">
+        <div className="mt-2 flex flex-wrap items-center gap-3">
           <CopyButton text={message.content} />
 
           {speech.supported && (
@@ -151,13 +148,21 @@ function AssistantMessage({
               onClick={() =>
                 speech.toggle(message.id, message.content)
               }
-              className="mt-2 size-9"
+              className="size-9"
             >
               <Icon
                 name={reading ? 'stop' : 'volume'}
                 className="size-[18px]"
               />
             </IconButton>
+          )}
+
+          {message.usage && (
+            <span className="text-xs text-muted">
+              {message.usage.isEstimated ? '~' : ''}
+              {message.usage.inputTokens} in · {message.usage.outputTokens} out
+              {message.usage.isEstimated ? ' (est.)' : ''}
+            </span>
           )}
         </div>
       )}
@@ -184,7 +189,7 @@ function CopyButton({ text }: { text: string }) {
     <IconButton
       label={copied ? 'Copied' : 'Copy message'}
       onClick={() => void copy()}
-      className="-ml-2.5 mt-2 size-9"
+      className="-ml-2.5 size-9"
     >
       <Icon
         name={copied ? 'check' : 'copy'}
