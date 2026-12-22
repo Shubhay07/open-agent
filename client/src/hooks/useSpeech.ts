@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react';
 
 type ActiveSpeech = {
@@ -64,12 +63,12 @@ export function useSpeech(busy = false) {
   }, [synthesis]);
 
   useEffect(() => {
-  if (busy && active.current) {
-    active.current = null;
-    synthesis?.cancel();
-    setReadingId(null);
-  }
-}, [busy, synthesis]);
-  
+    if (busy && active.current) {
+      active.current = null;
+      synthesis?.cancel();
+      setReadingId(null);
+    }
+  }, [busy, synthesis]);
+
   return { supported, readingId, toggle };
 }
