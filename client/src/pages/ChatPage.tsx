@@ -55,6 +55,11 @@ export function ChatPage() {
   }, [chatId]);
 
   useEffect(() => {
+    listChats().then(setChats)
+      .catch((reason: unknown) => setError(reason instanceof ApiError ? reason.message : 'Unable to load chats.'));
+  }, []);
+
+  useEffect(() => {
     let ignore = false;
     abortVoice();
     setError('');
@@ -207,20 +212,17 @@ export function ChatPage() {
 
       // A new conversation already shows its first message and streaming reply, so don't reload them.
       startedChatId.current = event.conversationId;
-
       navigate(`/chats/${event.conversationId}`, { replace: true });
 
     } else if (event.type === 'token') {
 
       if (!responseIsVisible) return;
-
       setMessages((current) => current.map((message) =>
         message.id === 'assistant-pending' ? { ...message, content: message.content + event.text } : message));
 
     } else if (event.type === 'tool') {
 
       if (!responseIsVisible) return;
-
       setActiveTools((current) => {
         const existing = current.filter((tool) => tool.name !== event.name);
         return [...existing, { name: event.name, status: event.status }];
@@ -229,7 +231,6 @@ export function ChatPage() {
     } else if (event.type === 'done') {
 
       if (!responseIsVisible) return;
-
       setMessages((current) => {
         const reply: Message = {
           id: event.messageId,
@@ -260,7 +261,6 @@ export function ChatPage() {
     } else if (event.type === 'error') {
 
       if (!responseIsVisible) return;
-
       setError(event.message);
       setMessages((current) => current.filter((message) => message.id !== 'assistant-pending'));
       setActiveTools([]);
@@ -296,11 +296,8 @@ export function ChatPage() {
           className="min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-4 sm:px-10"
           onScroll={(event) => {
             const container = event.currentTarget;
-
             const { scrollHeight, clientHeight, scrollTop } = container;
-
             const distance = scrollHeight - scrollTop - clientHeight;
-
             if (scrollTop < lastScrollTopRef.current && distance > SCROLL_UP_TOLERANCE) {
               isNearBottomRef.current = false;
             } else if (isNearBottom(container, RESUME_AUTOSCROLL_THRESHOLD)) {
