@@ -6,7 +6,7 @@ type ActiveSpeech = {
   utterance: SpeechSynthesisUtterance;
 };
 
-export function useSpeech() {
+export function useSpeech(busy = false) {
   const [readingId, setReadingId] = useState<string | null>(null);
   const active = useRef<ActiveSpeech | null>(null);
 
@@ -63,5 +63,13 @@ export function useSpeech() {
     };
   }, [synthesis]);
 
+  useEffect(() => {
+  if (busy && active.current) {
+    active.current = null;
+    synthesis?.cancel();
+    setReadingId(null);
+  }
+}, [busy, synthesis]);
+  
   return { supported, readingId, toggle };
 }

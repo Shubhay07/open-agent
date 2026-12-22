@@ -32,7 +32,7 @@ const suggestions = [
 export function MessageList({
   messages, busy, activeTools, onSuggestion
 }: Props) {
-  const speech = useSpeech();
+  const speech = useSpeech(busy);
 
   if (messages.length === 0) {
     return (
