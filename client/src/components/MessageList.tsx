@@ -16,6 +16,7 @@ type ActiveTool = {
 };
 
 type Props = {
+  chatId?: string;
   messages: Message[];
   loading?: boolean;
   busy: boolean;
@@ -30,8 +31,8 @@ const suggestions = [
   'Explain a tricky idea in simple words',
 ];
 
-export function MessageList({ messages, loading = false, busy, activeTools, onSuggestion }: Props) {
-  const speech = useSpeech(busy);
+export function MessageList({ chatId, messages, loading = false, busy, activeTools, onSuggestion }: Props) {
+  const speech = useSpeech(busy, chatId);
 
   if (loading) {
     return (

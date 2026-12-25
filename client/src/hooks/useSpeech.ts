@@ -5,7 +5,7 @@ type ActiveSpeech = {
   utterance: SpeechSynthesisUtterance;
 };
 
-export function useSpeech(busy = false) {
+export function useSpeech(busy = false, chatId?: string) {
   const [readingId, setReadingId] = useState<string | null>(null);
   const active = useRef<ActiveSpeech | null>(null);
 
@@ -53,14 +53,16 @@ export function useSpeech(busy = false) {
     }
   }
 
-  useEffect(() => {
-    return () => {
-      if (active.current) {
-        active.current = null;
-        synthesis?.cancel();
-      }
-    };
-  }, [synthesis]);
+ // Reset speech when switching chats without remounting the message list.
+useEffect(() => {
+  setReadingId(null);
+  return () => {
+    if (active.current) {
+      active.current = null;
+      synthesis?.cancel();
+    }
+  };
+}, [synthesis, chatId]);
 
   useEffect(() => {
     if (busy && active.current) {
